@@ -94,14 +94,16 @@ class TreeData(object):
         return weakref.proxy(c)
 
     def remove_child(self, child):
-        new_children = []
-        for ch in self._children:
-            # do it this way because of weakref equality bug.
-            if not ch.get_content() == child.get_content():
-                new_children.append(ch)
-            else:
-                ch.set_parent(None)
-        self._children = new_children
+        """Detach a child node given the node itself or a weak proxy to it."""
+        is_proxy = type(child) in weakref.ProxyTypes
+        for index, candidate in enumerate(self._children):
+            # Match proxies by identity without comparing their referents.
+            if candidate is child or (
+                is_proxy and any(ref is child for ref in weakref.getweakrefs(candidate))
+            ):
+                candidate.set_parent(None)
+                del self._children[index]
+                return
 
 
     def create_wrapped_sort_function(self, this_function):
