@@ -97,15 +97,29 @@ depending on the value of onErrorHigher"""
         self._check_date()
         self._check_today_validity(onErrorHigher=True)
 
+    def _move_month(self, offset):
+        if self.value is not None:
+            year = self.value.year
+            month = self.value.month + offset
+            if month == 0:
+                year -= 1
+                month = 12
+            elif month == 13:
+                year += 1
+                month = 1
+            if datetime.MINYEAR <= year <= datetime.MAXYEAR:
+                last_day = calendar.monthrange(year, month)[1]
+                self.value = self.value.replace(
+                    year=year, month=month, day=min(self.value.day, last_day)
+                )
+        self._check_date()
+        self._check_today_validity(onErrorHigher=offset > 0)
+
     def h_month_less(self, *args):
-        self._reduce_value_by_delta(datetime.timedelta(28))
-        self._check_date()
-        self._check_today_validity(onErrorHigher=False)
-    
+        self._move_month(-1)
+
     def h_month_more(self, *args):
-        self._increase_value_by_delta(datetime.timedelta(28))
-        self._check_date()
-        self._check_today_validity(onErrorHigher=True)
+        self._move_month(1)
 
     def h_year_less(self, *args):
         old_value = self.value
